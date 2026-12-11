@@ -33,9 +33,9 @@ struct LucciAirData {
 
 class LucciAirProtocol : public RemoteProtocol<LucciAirData> {
  public:
-  void encode(RemoteTransmitData *dst, const LucciAirData &data) override;
-  optional<LucciAirData> decode(RemoteReceiveData src) override;
-  void dump(const LucciAirData &data) override;
+  void encode(RemoteTransmitData *dst, const LucciAirData &data);
+  optional<LucciAirData> decode(RemoteReceiveData src);
+  void dump(const LucciAirData &data);
 
   static const char *command_to_string(LucciAirCommand command);
 
