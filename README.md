@@ -41,7 +41,7 @@ remote_receiver:
 Open the ESPHome logs, then press a button on the physical Lucci remote near the receiver. You should see a line like:
 
 ```
-[D][remote.lucci_air]: Received Lucci Air: command=light_toggle, device_id=0x2566A9A99A5A6
+[D][remote.lucci_air]: Received Lucci Air: variant=legacy_81_bit, command=light_toggle, device_id=0x2566A9A99A5A6
 ```
 
 Copy the `device_id` value for each remote you want to control.
@@ -98,3 +98,34 @@ button:
 Notes:
 - `power_off` only powers the fan off, `speed_1`...`speed_6` turns it on.
 - `light_toggle` toggles the light; the protocol has no "on" or "off" form, so track local state if you want a non-toggle switch in Home Assistant.
+
+## Captured remote variant
+
+The original 81-bit protocol remains the default and continues to support all commands above. To use the separately captured 12-bit format, set `variant: captured` on the transmit action:
+
+```yaml
+button:
+  - platform: template
+    name: "Fan speed 1 (captured remote)"
+    on_press:
+      - remote_transmitter.transmit_lucci_air:
+          command: speed_1
+          variant: captured
+```
+
+The captured format was observed to send an approximately 11,600 us mark separator, a 390 us space, 12 mark/space pairs, then another long mark separator. The nominal bit timings used here are 290/700 us (mark/space) for `0` and 630/360 us for `1`. This implementation sends one frame per action. Captures showed varying frame counts per button press and sometimes additional `011001111111` frames afterward; those additional frames are not mapped to commands because their meaning is unconfirmed.
+
+Only the commands observed in the supplied captures are supported by this variant: `direction`, `speed_1` through `speed_6`, and `power_off`. It does not encode `light_toggle`, timers, `speed_cycle`, or `away`. The observed `011001` prefix is treated only as part of each captured command value; it is not interpreted as a device ID. Therefore omit `device_id` when `variant: captured` is selected. Receive decoding and `dump: lucci_air` recognize both variants; the captured format reports `device_id=0` because no device ID was identified in its frame.
+
+To match a captured command with a receiver binary sensor, specify the same variant and omit `device_id`:
+
+```yaml
+binary_sensor:
+  - platform: remote_receiver
+    name: "Fan speed 1"
+    lucci_air:
+      command: speed_1
+      variant: captured
+```
+
+The captured timings and command values are based on the provided raw captures. Transmission has been compile-validated, but not physically tested against the fan.
